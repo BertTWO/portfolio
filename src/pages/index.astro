@@ -5,6 +5,7 @@ import Skills from '../components/Skills.astro';
 import IdeaScene from '../components/IdeaScene.astro';
 import projects from '../data/projects.json';
 import sideProjects from '../data/side-projects.json';
+import certificates from '../data/certificates.json';
 import SpeedInsights from "@vercel/speed-insights/astro"
 
 const name = 'Roberto Sambayon Calimbo';
@@ -102,6 +103,28 @@ const formatProjectDate = (value: string | null) => {
           </div>
         </a>
       ))}
+    </div>
+
+    <h2 id="certificates" class="divider"><span class="rule" data-rough="line"></span><span class="title">Certificates</span><span class="rule" data-rough="line"></span></h2>
+    <div class="side-list">
+      {certificates.map((c) => {
+        const Card = c.image ? 'a' : 'div';
+        return (
+          <Card class="side-card cert-card" href={c.image ?? undefined} target={c.image ? '_blank' : undefined} rel={c.image ? 'noopener noreferrer' : undefined} data-rough-box>
+            <div class="thumb">
+              {c.image
+                ? <img src={c.image} alt={`${c.title} certificate`} loading="lazy" />
+                : <svg class="thumb-ph" data-rough="certificate" viewBox="0 0 160 110" aria-hidden="true"></svg>}
+            </div>
+            <div class="side-body">
+              <h3>{c.title}</h3>
+              <p>{c.description}</p>
+              {c.date && <p class="project-kind">{formatProjectDate(c.date)}</p>}
+              {c.image && <span class="note go">View certificate<svg class="go-arrow" data-rough="arrow" viewBox="0 0 60 24" aria-hidden="true"></svg></span>}
+            </div>
+          </Card>
+        );
+      })}
     </div>
 
     <h2 id="skills" class="divider"><span class="rule" data-rough="line"></span><span class="title">What I work with</span><span class="rule" data-rough="line"></span></h2>
@@ -209,6 +232,8 @@ const formatProjectDate = (value: string | null) => {
   .side-card p { margin: 6px 0 0; }
   .side-card .go { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; color: #c96751; }
   .thumb img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border: 2px solid #222; border-radius: 5px 12px 7px 10px; }
+  .cert-card .thumb img { aspect-ratio: auto; object-fit: contain; }
+  div.cert-card { cursor: default; }
   .thumb-ph { display: block; width: 100%; height: auto; overflow: visible; }
 
   /* ---------- life ---------- */
@@ -327,7 +352,7 @@ const formatProjectDate = (value: string | null) => {
   document.querySelectorAll<SVGSVGElement>('[data-rough]').forEach((svg) => {
     const kind = svg.dataset.rough;
     // leave anything this script does not draw (including sized lines) untouched
-    if (!['arrow', 'curl-arrow', 'star', 'spark', 'squiggle', 'browser'].includes(kind ?? '')) return;
+    if (!['arrow', 'curl-arrow', 'star', 'spark', 'squiggle', 'browser', 'certificate'].includes(kind ?? '')) return;
     const o = { stroke: INK, strokeWidth: 2.2, roughness: 1.2, seed: 5 };
     const shapes = (rc: ReturnType<typeof rough.svg>): SVGElement[] => {
     if (kind === 'arrow') {
@@ -355,6 +380,16 @@ const formatProjectDate = (value: string | null) => {
       ];
     } else if (kind === 'squiggle') {
       return [rc.path('M 3 14 C 10 2, 16 2, 22 12 S 34 22, 41 10 S 54 2, 60 12 S 72 20, 77 8', { ...o, stroke: '#5269a6', strokeWidth: 2.4, seed: 13 })];
+    } else if (kind === 'certificate') {
+      return [
+        rc.rectangle(6, 8, 148, 94, { ...o, strokeWidth: 2.4, fill: '#fffdf7', fillStyle: 'solid', seed: 22 }),
+        rc.rectangle(13, 15, 134, 80, { ...o, stroke: '#c96751', strokeWidth: 1.4, seed: 23 }),
+        rc.line(45, 32, 115, 32, { ...o, strokeWidth: 3, seed: 24 }),
+        rc.line(30, 48, 130, 48, { ...o, strokeWidth: 1.4, seed: 25 }),
+        rc.line(40, 60, 108, 60, { ...o, strokeWidth: 1.4, seed: 26 }),
+        rc.path('M 116 74 L 110 94 L 119 89 L 124 96 L 127 76', { ...o, stroke: '#c96751', seed: 27 }),
+        rc.circle(121, 72, 20, { ...o, stroke: '#d9a520', fill: '#f6d55c', fillStyle: 'solid', seed: 28 }),
+      ];
     } else if (kind === 'browser') {
       return [
         rc.rectangle(4, 6, 152, 98, { ...o, strokeWidth: 2.4, fill: '#fffdf7', fillStyle: 'solid', seed: 14 }),
