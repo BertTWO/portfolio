@@ -5,7 +5,7 @@ import Skills from '../components/Skills.astro';
 import IdeaScene from '../components/IdeaScene.astro';
 import projects from '../data/projects.json';
 import sideProjects from '../data/side-projects.json';
-
+import SpeedInsights from "@vercel/speed-insights/astro"
 const name = 'Roberto Calimbo';
 const portrait = '/portrait.jpg';
 const linkLabel = (url: string) => (new URL(url).hostname.endsWith('github.com') ? 'View on GitHub' : 'Visit site');
