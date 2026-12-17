@@ -47,7 +47,7 @@ const formatProjectDate = (value: string | null) => {
       </div>
       <div class="id-wrap">
         <IdCard name={name} photo={portrait} />
-        <p class="note id-note">pogiii
+        <p class="note id-note">psst… drag the card
           <svg class="note-arrow" data-rough="curl-arrow" viewBox="0 0 60 60" aria-hidden="true"></svg>
         </p>
       </div>
@@ -251,8 +251,13 @@ const formatProjectDate = (value: string | null) => {
     .side-card { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 24px 20px; }
     .project-row .sketch-device { margin-top: -20px; margin-bottom: -20px; }
     .divider { font-size: 26px; gap: 12px; white-space: nowrap; }
-    .id-note { left: auto; right: 0; }
+    .id-note { left: calc(50% + 22px); right: auto; width: auto; font-size: 1.05em; }
     .contact-links { flex-direction: column; gap: 12px; }
+    body { padding: 0 20px; }
+    .id-wrap { display: none; }
+    nav { gap: 12px; font-size: 16px; }
+    h1 { font-size: 34px; }
+    h3 { font-size: 24px; }
   }
 </style>
 

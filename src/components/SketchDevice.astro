@@ -87,7 +87,7 @@ const isVideo = /\.(mp4|webm)$/i.test(src ?? '');
     let yaw = YAW, pitch = PITCH, toYaw = YAW, toPitch = PITCH, W = 0, H = 0;
 
     function draw() {
-      const k = W / (phone ? 4 : 6.7);
+      const k = W / (phone ? 4 : W < 520 ? 5.3 : 6.7); // bigger laptop on small screens
       const CAM = 12;
       const view = ([x, y, z]: P): P => {
         if (!phone) y -= 0.9;

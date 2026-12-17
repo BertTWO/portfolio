@@ -23,7 +23,7 @@ pnpm-debug.log*
 .vercel/
 .netlify/
 
-# macOS / Windows
+# macOS / Windowsz
 .DS_Store
 Thumbs.db
 
