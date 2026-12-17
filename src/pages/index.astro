@@ -6,7 +6,8 @@ import IdeaScene from '../components/IdeaScene.astro';
 import projects from '../data/projects.json';
 import sideProjects from '../data/side-projects.json';
 import SpeedInsights from "@vercel/speed-insights/astro"
-const name = 'Roberto Calimbo';
+
+const name = 'Roberto Sambayon Calimbo';
 const portrait = '/portrait.jpg';
 const linkLabel = (url: string) => (new URL(url).hostname.endsWith('github.com') ? 'View on GitHub' : 'Visit site');
 const formatProjectDate = (value: string | null) => {
@@ -22,6 +23,9 @@ const formatProjectDate = (value: string | null) => {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{name}</title>
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Gloria+Hallelujah&family=Caveat:wght@600&display=swap" rel="stylesheet" />
@@ -47,7 +51,7 @@ const formatProjectDate = (value: string | null) => {
       </div>
       <div class="id-wrap">
         <IdCard name={name} photo={portrait} />
-        <p class="note id-note">psst… drag the card
+        <p class="note id-note">Basta pogi ako...
           <svg class="note-arrow" data-rough="curl-arrow" viewBox="0 0 60 60" aria-hidden="true"></svg>
         </p>
       </div>
