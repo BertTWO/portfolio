@@ -1,6 +1,8 @@
 ---
 // device: 'laptop' | 'phone'. Screen: src (image/video) or url (live site).
-const { device = 'laptop', src, url, title = 'Screen preview' } = Astro.props;
+const { device: kind = 'laptop', src, url, title = 'Screen preview' } = Astro.props;
+// anything that isn't a phone (e.g. "desktop" in projects.json) is drawn as a laptop
+const device = kind === 'phone' ? 'phone' : 'laptop';
 const isVideo = /\.(mp4|webm)$/i.test(src ?? '');
 ---
 <div class:list={['sketch-device', device]} data-device={device}>
@@ -14,13 +16,15 @@ const isVideo = /\.(mp4|webm)$/i.test(src ?? '');
   .sketch-device { position: relative; overflow: hidden; width: 100%; margin: 0 auto; }
   .laptop { max-width: 1080px; aspect-ratio: 4 / 3; }
   .phone { max-width: 340px; aspect-ratio: 4 / 5; }
-  canvas { width: 100%; height: 100%; display: block; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .screen {
     position: absolute; top: 0; left: 0; border: 0; max-width: none;
-    background: #fff; transform-origin: 0 0; object-fit: cover; object-position: top;
+    background: #2b2b33; transform-origin: 0 0; object-fit: contain; /* show the whole video or image */
   }
   .laptop .screen { width: 1280px; height: 818px; }
   .phone .screen { width: 390px; height: 844px; border-radius: 32px; }
+  /* the phone recording has black side bars baked in; cover trims just those */
+  .phone .screen { object-fit: cover; }
   img.screen, video.screen { pointer-events: none; }
 </style>
 
@@ -62,6 +66,10 @@ const isVideo = /\.(mp4|webm)$/i.test(src ?? '');
     -1.4 - v * Math.sin(TILT) + w * Math.cos(TILT),
   ];
 
+  // pencil shadow cast behind / under the device
+  const phoneShadow = () => rounded(2, 4.4, 0.32, -0.3).map(([x, y, z]): P => [x + 0.16, y - 0.12, z]);
+  const laptopShadow = (): P[] => [[-1.85, -0.34, -1.1], [2.2, -0.34, -1.1], [2.15, -0.34, 1.55], [-1.75, -0.34, 1.55]];
+
   // CSS matrix3d that stretches the screen element onto the four projected screen corners
   function fit(el: HTMLElement, [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]: XY[]) {
     const w = el.offsetWidth, h = el.offsetHeight;
@@ -86,24 +94,54 @@ const isVideo = /\.(mp4|webm)$/i.test(src ?? '');
     const ROLL = phone ? -0.33 : 0;
     let yaw = YAW, pitch = PITCH, toYaw = YAW, toPitch = PITCH, W = 0, H = 0;
 
+    const CAM = 12;
+    // scale and centre, measured from the device itself
+    let k = 1, ox = 0, oy = 0;
+
+    const view = ([x, y, z]: P, ya: number, pi: number): P => {
+      if (!phone) y -= 0.9;
+      const rx = x * Math.cos(ROLL) - y * Math.sin(ROLL);
+      const ry = x * Math.sin(ROLL) + y * Math.cos(ROLL);
+      const x1 = rx * Math.cos(ya) + z * Math.sin(ya);
+      const z1 = -rx * Math.sin(ya) + z * Math.cos(ya);
+      return [x1, ry * Math.cos(pi) - z1 * Math.sin(pi), ry * Math.sin(pi) + z1 * Math.cos(pi)];
+    };
+    const flat = (p: P, ya: number, pi: number): XY => {
+      const [x, y, z] = view(p, ya, pi);
+      const s = CAM / (CAM - z);
+      return [x * s, -y * s];
+    };
+
+    const shadow = () => (phone ? phoneShadow() : laptopShadow());
+
+    // pick the scale so the whole device stays inside the box at every angle it can turn to
+    const outline: P[] = phone
+      ? [...rounded(2, 4.4, 0.32, -0.24), ...rounded(2, 4.4, 0.32, 0), ...shadow()]
+      : [...box(-2, 2, 0.02, 2.7, -0.12, 0, lid).flat(), ...box(-2, 2, -0.16, 0, -1.4, 1.4).flat(), ...shadow()];
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (let i = -4; i <= 4; i++)
+      for (let j = -2; j <= 2; j++)
+        for (const p of outline) {
+          const [x, y] = flat(p, YAW + (i / 4) * 0.35, PITCH + (j / 2) * 0.12);
+          minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+          minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+        }
+    const resize = () => {
+      const PAD = 8; // room for the sketchy strokes
+      k = Math.min((W - PAD * 2) / (maxX - minX), (H - PAD * 2) / (maxY - minY));
+      ox = W / 2 - (k * (minX + maxX)) / 2;
+      oy = H / 2 - (k * (minY + maxY)) / 2;
+    };
+
+    let boil = 0; // changes the seeds, so the lines wobble
+
     function draw() {
-      const k = W / (phone ? 4 : W < 520 ? 5.3 : 6.7); // bigger laptop on small screens
-      const CAM = 12;
-      const view = ([x, y, z]: P): P => {
-        if (!phone) y -= 0.9;
-        const rx = x * Math.cos(ROLL) - y * Math.sin(ROLL);
-        const ry = x * Math.sin(ROLL) + y * Math.cos(ROLL);
-        const x1 = rx * Math.cos(yaw) + z * Math.sin(yaw);
-        const z1 = -rx * Math.sin(yaw) + z * Math.cos(yaw);
-        return [x1, ry * Math.cos(pitch) - z1 * Math.sin(pitch), ry * Math.sin(pitch) + z1 * Math.cos(pitch)];
-      };
       const project = (p: P): XY => {
-        const [x, y, z] = view(p);
-        const s = (CAM / (CAM - z)) * k;
-        return [W / 2 + x * s, H / 2 - y * s + (phone ? 0 : 0.37 * k)];
+        const [x, y] = flat(p, yaw, pitch);
+        return [ox + x * k, oy + y * k];
       };
       const facing = (face: P[]) => {
-        const [a, b, c] = face.map(view);
+        const [a, b, c] = face.map((p) => view(p, yaw, pitch));
         const u = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], v = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
         const n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
         return -n[0]*a[0] - n[1]*a[1] + n[2]*(CAM - a[2]) > 0;
@@ -111,12 +149,18 @@ const isVideo = /\.(mp4|webm)$/i.test(src ?? '');
       let seed = 1; // fixed seeds stop the lines from flickering
       const shape = (pts: P[], fill: string, width = 1.6) =>
         rc.polygon(pts.map(project), {
-          fill, fillStyle: 'solid', stroke: '#222', strokeWidth: width, roughness: phone ? 0.5 : 0.9, seed: seed++,
+          fill, fillStyle: 'solid', stroke: '#222', strokeWidth: width, roughness: phone ? 0.6 : 0.9, seed: seed++ + boil,
         });
       const stroke = (a: P, b: P, color: string, width: number) => {
         const [x1, y1] = project(a), [x2, y2] = project(b);
-        rc.line(x1, y1, x2, y2, { stroke: color, strokeWidth: width, roughness: 0.8, seed: seed++ });
+        rc.line(x1, y1, x2, y2, { stroke: color, strokeWidth: width, roughness: 0.8, seed: seed++ + boil });
       };
+      // pencil shading: diagonal strokes, no outline
+      const hatch = (pts: P[], color = '#22222255', gap = 5, angle = -45) =>
+        rc.polygon(pts.map(project), {
+          fill: color, fillStyle: 'hachure', hachureGap: gap, hachureAngle: angle, fillWeight: 1,
+          stroke: 'none', roughness: 1.2, seed: seed++ + boil,
+        });
       const solid = (faces: P[][], fills: string[]) =>
         faces.forEach((face, i) => {
           seed = 10 + i;
@@ -126,15 +170,25 @@ const isVideo = /\.(mp4|webm)$/i.test(src ?? '');
       ctx.clearRect(0, 0, W, H);
 
       if (phone) {
-        shape(rounded(2, 4.2, 0.3, -0.2), '#ddd8cc');   // back
-        shape(rounded(2, 4.2, 0.3, 0), '#f7f5ee', 2);   // front
-        shape(rounded(1.84, 3.98, 0.2, 0.01), '#2b2b33');
+        hatch(phoneShadow(), '#22222240', 6);
+        shape(rounded(2, 4.4, 0.32, -0.24), '#ddd8cc');   // back
+        hatch(rounded(2, 4.4, 0.32, -0.23), '#22222288', 4);
+        // volume and power buttons poking out of the side
+        for (const [y0, y1] of [[0.95, 1.4], [0.35, 0.8], [-0.35, 0.1]])
+          shape([[0.98, y1, -0.12], [1.09, y1 - 0.05, -0.12], [1.09, y0 + 0.05, -0.12], [0.98, y0, -0.12]], '#c96751', 1.4);
+        shape(rounded(2, 4.4, 0.32, 0), '#f7f5ee', 2.2);  // front
+        shape(rounded(1.88, 4.28, 0.26, 0.01), '#2b2b33');
+        stroke([-0.2, 2.065, 0.02], [0.2, 2.065, 0.02], '#8a8576', 2.5); // speaker
+        shape(rounded(0.07, 0.07, 0.03, 0.02).map(([x, y, z]): P => [x + 0.34, y + 2.065, z]), '#5269a6', 1);
+        stroke([-0.3, -2.065, 0.02], [0.3, -2.065, 0.02], '#8a8576', 2);  // home bar
         const corners: P[] = [[-0.92,1.99,0.02],[0.92,1.99,0.02],[0.92,-1.99,0.02],[-0.92,-1.99,0.02]];
         if (screen) fit(screen, corners.map(project));
         else ['#e9a8f0', '#fff', '#8fd0ff', '#ffe08a'].forEach((c, i) =>
           stroke([-0.65, 1.3 - i * 0.35, 0.02], [0.1 + (i % 2) * 0.5, 1.3 - i * 0.35, 0.02], c, 2.5));
         return;
       }
+
+      hatch(laptopShadow(), '#22222240', 6);
 
       // laptop lid first, it sits behind the base
       const lidFaces = box(-2, 2, 0.02, 2.7, -0.12, 0, lid);
@@ -143,30 +197,77 @@ const isVideo = /\.(mp4|webm)$/i.test(src ?? '');
         seed = 100;
         const corners = ([[-1.8,2.52,0],[1.8,2.52,0],[1.8,0.22,0],[-1.8,0.22,0]] as P[]).map(lid);
         shape(corners, '#2b2b33');
+        shape(rounded(0.08, 0.08, 0.035, 0.01).map(([x, y, z]): P => lid([x, y + 2.61, z])), '#2b2b33', 1); // webcam
         if (screen) fit(screen, corners.map(project));
         else ['#e9a8f0', '#fff', '#8fd0ff', '#ffe08a'].forEach((c, i) =>
           stroke(lid([-1.4 + (i % 3) * 0.3, 2.1 - i * 0.35, 0.01]), lid([0.2 + (i % 2) * 0.6, 2.1 - i * 0.35, 0.01]), c, 2.5));
       }
 
-      solid(box(-2, 2, -0.16, 0, -1.4, 1.4), ['#e8e4da', '#e8e4da', '#ddd8cc', '#ddd8cc', '#f7f5ee']);
+      const base = box(-2, 2, -0.16, 0, -1.4, 1.4);
+      solid(base, ['#e8e4da', '#e8e4da', '#ddd8cc', '#ddd8cc', '#f7f5ee']);
+      base.slice(0, 4).forEach((face) => { if (facing(face)) hatch(face, '#22222299', 4); });
+
+      // hinge
+      seed = 150;
+      shape([[-1.45,0.06,-1.42],[1.45,0.06,-1.42],[1.45,0.01,-1.27],[-1.45,0.01,-1.27]], '#2b2b33', 1.2);
+      // thumb notch on the front edge
+      shape([[-0.34,0,1.4],[0.34,0,1.4],[0.26,-0.08,1.4],[-0.26,-0.08,1.4]], '#2b2b33', 1);
+      // ports, only on whichever side is showing
+      [base[2], base[3]].forEach((face, i) => {
+        if (!facing(face)) return;
+        const x = i === 0 ? 2.005 : -2.005;
+        for (const [z0, z1] of [[-1, -0.7], [-0.55, -0.35], [-0.2, 0]])
+          shape([[x,-0.05,z0],[x,-0.05,z1],[x,-0.11,z1],[x,-0.11,z0]], '#2b2b33', 1);
+      });
 
       seed = 200;
-      const key = (x0: number, x1: number, z0: number, z1: number) =>
-        shape([[x0,0.005,z1],[x1,0.005,z1],[x1,0.005,z0],[x0,0.005,z0]], '#fff', 1);
-      for (let row = 0; row < 4; row++)
-        for (let col = 0; col < 11; col++) {
-          const x = -1.73 + col * 0.317, z = -1.15 + row * 0.33;
-          key(x, x + 0.25, z, z + 0.24);
-        }
-      key(-0.9, 0.9, 0.17, 0.39);   // space bar
-      key(-0.65, 0.65, 0.58, 1.25); // trackpad
+      const flatRect = (x0: number, x1: number, z0: number, z1: number, fill: string, width = 1) =>
+        shape([[x0,0.005,z1],[x1,0.005,z1],[x1,0.005,z0],[x0,0.005,z0]], fill, width);
+      flatRect(-1.8, 1.8, -1.17, 0.5, '#e8e4da', 1.2); // keyboard tray
+      // key widths per row, like a real keyboard; esc and enter are coloured
+      const rows = [
+        [1,1,1,1,1,1,1,1,1,1,1.6],
+        [1.4,1,1,1,1,1,1,1,1,1.2],
+        [1.7,1,1,1,1,1,1,1,1.9],
+        [1.2,1.2,1.2,4.6,1.2,1.2],
+      ];
+      rows.forEach((row, r) => {
+        const unit = 3.5 / row.reduce((a, b) => a + b, 0);
+        const z = -1.11 + r * 0.39;
+        let x = -1.75;
+        row.forEach((w, c) => {
+          const accent = (r === 0 && c === 0) || (r === 2 && c === row.length - 1);
+          flatRect(x + 0.025, x + w * unit - 0.025, z, z + 0.29, accent ? '#c96751' : '#fff');
+          x += w * unit;
+        });
+      });
+      flatRect(-0.65, 0.65, 0.62, 1.27, '#fff', 1.4); // trackpad
+      // speaker slits beside the trackpad
+      for (let i = 0; i < 5; i++)
+        stroke([-1.75 + i * 0.13, 0.006, 0.72], [-1.75 + i * 0.13, 0.006, 1.17], '#8a8576', 1.2);
+      // "RC" sticker on the palm rest
+      seed = 300;
+      shape([[1,0.006,0.68],[1.72,0.006,0.62],[1.78,0.006,1.14],[1.06,0.006,1.2]], '#f6d55c', 1.2);
+      const ink = (pts: [number, number][]) =>
+        pts.slice(1).forEach(([x, z], i) => stroke([pts[i][0], 0.01, pts[i][1]], [x, 0.01, z], '#222', 1.5));
+      ink([[1.14,1.08],[1.12,0.76],[1.31,0.75],[1.33,0.9],[1.13,0.92]]);
+      ink([[1.21,0.92],[1.36,1.06]]);
+      ink([[1.66,0.74],[1.47,0.75],[1.49,1.05],[1.68,1.04]]);
     }
+
+    // squigglevision while the pointer is near
+    if (!still) setInterval(() => {
+      if (!root.classList.contains('near')) return;
+      boil = (boil + 1000) % 3000;
+      draw();
+    }, 180);
 
     new ResizeObserver(() => {
       const dpr = window.devicePixelRatio || 1;
       W = canvas.clientWidth; H = canvas.clientHeight;
       canvas.width = W * dpr; canvas.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      resize();
       draw();
     }).observe(canvas);
 
