@@ -1,0 +1,102 @@
+---
+const { name, role = 'Full-stack developer', photo } = Astro.props;
+const initials = name.split(' ').map((w: string) => w[0]).join('');
+---
+<div class="id-area">
+  <svg class="strap" aria-hidden="true"></svg>
+  <div class="id-card">
+    <svg class="edge" aria-hidden="true"></svg>
+    <div class="photo">
+      {photo ? <img src={photo} alt={name} draggable="false" /> : <span>{initials}</span>}
+    </div>
+    <div class="info"><strong>{name}</strong><small>{role}</small></div>
+  </div>
+</div>
+
+<style>
+  .id-area { position: relative; height: 500px; perspective: 700px; }
+  .strap { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .id-card {
+    position: absolute; left: 0; top: 0; width: 220px; height: 280px;
+    box-sizing: border-box; padding: 26px 18px 14px;
+    display: flex; flex-direction: column; text-align: center;
+    cursor: grab; touch-action: none; user-select: none; transform-origin: 50% 0;
+  }
+  .id-card:active { cursor: grabbing; }
+  .edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: -1; }
+  .photo { flex: 1; display: grid; place-items: center; min-height: 0; font-size: 56px; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; }
+  .info { padding-top: 14px; display: flex; flex-direction: column; }
+  .info strong { font-size: 20px; }
+</style>
+
+<script>
+  import rough from 'roughjs';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const W = 220, H = 280;
+
+  document.querySelectorAll<HTMLElement>('.id-area').forEach((area) => {
+    const card = area.querySelector<HTMLElement>('.id-card')!;
+    const strap = area.querySelector<SVGSVGElement>('.strap')!;
+    const edge = area.querySelector<SVGSVGElement>('.edge')!;
+
+    const rc = rough.svg(edge);
+    edge.append(
+      rc.rectangle(2, 2, W - 4, H - 4, { fill: '#fff', fillStyle: 'solid', strokeWidth: 1.8, seed: 3 }),
+      rc.line(20, 198, W - 20, 198, { seed: 4 }),
+      rc.rectangle(W / 2 - 24, 8, 48, 10, { seed: 5 }),
+    );
+
+    // position of the card's top-center (where the strap clips on)
+    const REST_Y = 170;
+    let x = 0, y = REST_Y, vx = 0, vy = 0;
+    let grab: { dx: number; dy: number } | null = null;
+
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!still) vx = 9; // little swing on load
+
+    const render = () => {
+      const mid = area.clientWidth / 2;
+      const angle = Math.max(-35, Math.min(35, -x * 0.14));
+      card.style.transform = `translate(${mid + x - W / 2}px, ${y}px) rotate(${angle}deg) rotateY(${Math.max(-35, Math.min(35, vx * 2.5))}deg)`;
+      const path = `M ${mid} -20 Q ${mid + x * 0.15} ${y * 0.65} ${mid + x} ${y + 8}`;
+      strap.replaceChildren(rough.svg(strap).path(path, { stroke: '#222', strokeWidth: 2.5, roughness: 0.8, seed: 7 }));
+    };
+
+    const point = (e: PointerEvent) => {
+      const r = area.getBoundingClientRect();
+      return { px: e.clientX - r.left - area.clientWidth / 2, py: e.clientY - r.top };
+    };
+
+    card.addEventListener('pointerdown', (e) => {
+      const { px, py } = point(e);
+      grab = { dx: px - x, dy: py - y };
+      card.setPointerCapture(e.pointerId);
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (!grab) return;
+      const { px, py } = point(e);
+      const nx = px - grab.dx, ny = Math.max(40, py - grab.dy);
+      vx = nx - x; vy = ny - y; x = nx; y = ny;
+      render();
+    });
+    const drop = () => (grab = null);
+    card.addEventListener('pointerup', drop);
+    card.addEventListener('pointercancel', drop);
+
+    // spring back and swing
+    const tick = () => {
+      if (!grab) {
+        if (still) { x = 0; y = REST_Y; vx = vy = 0; }
+        vx = (vx - x * 0.012) * 0.965;
+        vy = (vy + (REST_Y - y) * 0.05) * 0.88;
+        x += vx; y += vy;
+        if (Math.abs(vx) + Math.abs(vy) + Math.abs(x) + Math.abs(y - REST_Y) > 0.3) render();
+      }
+      requestAnimationFrame(tick);
+    };
+    new ResizeObserver(render).observe(area);
+    requestAnimationFrame(tick);
+  });
+</script>

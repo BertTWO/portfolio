@@ -1,0 +1,213 @@
+---
+// device: 'laptop' | 'phone'. Screen: src (image/video) or url (live site).
+const { device = 'laptop', src, url, title = 'Screen preview' } = Astro.props;
+const isVideo = /\.(mp4|webm)$/i.test(src ?? '');
+---
+<div class:list={['sketch-device', device]} data-device={device}>
+  <canvas aria-hidden="true"></canvas>
+  {src && isVideo && <video class="screen" src={src} aria-label={title} muted loop playsinline preload="none"></video>}
+  {src && !isVideo && <img class="screen" src={src} alt={title} loading="lazy" decoding="async" />}
+  {!src && url && <iframe class="screen" src={url} title={title} loading="lazy"></iframe>}
+</div>
+
+<style>
+  .sketch-device { position: relative; overflow: hidden; width: 100%; margin: 0 auto; }
+  .laptop { max-width: 1080px; aspect-ratio: 4 / 3; }
+  .phone { max-width: 340px; aspect-ratio: 4 / 5; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .screen {
+    position: absolute; top: 0; left: 0; border: 0; max-width: none;
+    background: #fff; transform-origin: 0 0; object-fit: cover; object-position: top;
+  }
+  .laptop .screen { width: 1280px; height: 818px; }
+  .phone .screen { width: 390px; height: 844px; border-radius: 32px; }
+  img.screen, video.screen { pointer-events: none; }
+</style>
+
+<script>
+  import rough from 'roughjs';
+
+  type P = [number, number, number];
+  type XY = [number, number];
+
+  // six faces of a box, corners counter-clockwise seen from outside
+  function box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, map: (p: P) => P = (p) => p) {
+    const f: P[][] = [
+      [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],
+      [[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]],
+      [[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]],
+      [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]],
+      [[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]],
+      [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],
+    ];
+    return f.map((face) => face.map(map));
+  }
+
+  // outline of a rounded rectangle, centered, at depth z
+  function rounded(w: number, h: number, r: number, z: number): P[] {
+    const pts: P[] = [];
+    const corners = [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]];
+    for (const [sx, sy, q] of corners)
+      for (let i = 0; i <= 4; i++) {
+        const a = (q + i / 4) * (Math.PI / 2);
+        pts.push([sx * (w / 2 - r) + Math.cos(a) * r, sy * (h / 2 - r) + Math.sin(a) * r, z]);
+      }
+    return pts;
+  }
+
+  const TILT = 0.26; // laptop lid leans back
+  const lid = ([x, v, w]: P): P => [
+    x,
+    v * Math.cos(TILT) + w * Math.sin(TILT),
+    -1.4 - v * Math.sin(TILT) + w * Math.cos(TILT),
+  ];
+
+  // CSS matrix3d that stretches the screen element onto the four projected screen corners
+  function fit(el: HTMLElement, [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]: XY[]) {
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const dx1 = x1-x2, dx2 = x3-x2, sx = x0-x1+x2-x3;
+    const dy1 = y1-y2, dy2 = y3-y2, sy = y0-y1+y2-y3;
+    const den = dx1*dy2 - dx2*dy1;
+    const g = (sx*dy2 - dx2*sy) / den, k = (dx1*sy - sx*dy1) / den;
+    el.style.transform = `matrix3d(${(x1-x0+g*x1)/w},${(y1-y0+g*y1)/w},0,${g/w},${(x3-x0+k*x3)/h},${(y3-y0+k*y3)/h},0,${k/h},0,0,1,0,${x0},${y0},0,1)`;
+  }
+
+  document.querySelectorAll<HTMLElement>('.sketch-device').forEach((root) => {
+    const phone = root.dataset.device === 'phone';
+    const canvas = root.querySelector('canvas')!;
+    const screen = root.querySelector<HTMLElement>('.screen');
+    const ctx = canvas.getContext('2d')!;
+    const rc = rough.canvas(canvas);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // resting angles
+    const YAW = phone ? -0.35 : -0.2;
+    const PITCH = phone ? 0.12 : 0.42;
+    const ROLL = phone ? -0.33 : 0;
+    let yaw = YAW, pitch = PITCH, toYaw = YAW, toPitch = PITCH, W = 0, H = 0;
+
+    function draw() {
+      const k = W / (phone ? 4 : 6.7);
+      const CAM = 12;
+      const view = ([x, y, z]: P): P => {
+        if (!phone) y -= 0.9;
+        const rx = x * Math.cos(ROLL) - y * Math.sin(ROLL);
+        const ry = x * Math.sin(ROLL) + y * Math.cos(ROLL);
+        const x1 = rx * Math.cos(yaw) + z * Math.sin(yaw);
+        const z1 = -rx * Math.sin(yaw) + z * Math.cos(yaw);
+        return [x1, ry * Math.cos(pitch) - z1 * Math.sin(pitch), ry * Math.sin(pitch) + z1 * Math.cos(pitch)];
+      };
+      const project = (p: P): XY => {
+        const [x, y, z] = view(p);
+        const s = (CAM / (CAM - z)) * k;
+        return [W / 2 + x * s, H / 2 - y * s + (phone ? 0 : 0.37 * k)];
+      };
+      const facing = (face: P[]) => {
+        const [a, b, c] = face.map(view);
+        const u = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], v = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
+        const n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+        return -n[0]*a[0] - n[1]*a[1] + n[2]*(CAM - a[2]) > 0;
+      };
+      let seed = 1; // fixed seeds stop the lines from flickering
+      const shape = (pts: P[], fill: string, width = 1.6) =>
+        rc.polygon(pts.map(project), {
+          fill, fillStyle: 'solid', stroke: '#222', strokeWidth: width, roughness: phone ? 0.5 : 0.9, seed: seed++,
+        });
+      const stroke = (a: P, b: P, color: string, width: number) => {
+        const [x1, y1] = project(a), [x2, y2] = project(b);
+        rc.line(x1, y1, x2, y2, { stroke: color, strokeWidth: width, roughness: 0.8, seed: seed++ });
+      };
+      const solid = (faces: P[][], fills: string[]) =>
+        faces.forEach((face, i) => {
+          seed = 10 + i;
+          if (facing(face)) shape(face, fills[i] ?? '#e8e4da');
+        });
+
+      ctx.clearRect(0, 0, W, H);
+
+      if (phone) {
+        shape(rounded(2, 4.2, 0.3, -0.2), '#ddd8cc');   // back
+        shape(rounded(2, 4.2, 0.3, 0), '#f7f5ee', 2);   // front
+        shape(rounded(1.84, 3.98, 0.2, 0.01), '#2b2b33');
+        const corners: P[] = [[-0.92,1.99,0.02],[0.92,1.99,0.02],[0.92,-1.99,0.02],[-0.92,-1.99,0.02]];
+        if (screen) fit(screen, corners.map(project));
+        else ['#e9a8f0', '#fff', '#8fd0ff', '#ffe08a'].forEach((c, i) =>
+          stroke([-0.65, 1.3 - i * 0.35, 0.02], [0.1 + (i % 2) * 0.5, 1.3 - i * 0.35, 0.02], c, 2.5));
+        return;
+      }
+
+      // laptop lid first, it sits behind the base
+      const lidFaces = box(-2, 2, 0.02, 2.7, -0.12, 0, lid);
+      solid(lidFaces, ['#fff', '#f1eee6']);
+      if (facing(lidFaces[0])) {
+        seed = 100;
+        const corners = ([[-1.8,2.52,0],[1.8,2.52,0],[1.8,0.22,0],[-1.8,0.22,0]] as P[]).map(lid);
+        shape(corners, '#2b2b33');
+        if (screen) fit(screen, corners.map(project));
+        else ['#e9a8f0', '#fff', '#8fd0ff', '#ffe08a'].forEach((c, i) =>
+          stroke(lid([-1.4 + (i % 3) * 0.3, 2.1 - i * 0.35, 0.01]), lid([0.2 + (i % 2) * 0.6, 2.1 - i * 0.35, 0.01]), c, 2.5));
+      }
+
+      solid(box(-2, 2, -0.16, 0, -1.4, 1.4), ['#e8e4da', '#e8e4da', '#ddd8cc', '#ddd8cc', '#f7f5ee']);
+
+      seed = 200;
+      const key = (x0: number, x1: number, z0: number, z1: number) =>
+        shape([[x0,0.005,z1],[x1,0.005,z1],[x1,0.005,z0],[x0,0.005,z0]], '#fff', 1);
+      for (let row = 0; row < 4; row++)
+        for (let col = 0; col < 11; col++) {
+          const x = -1.73 + col * 0.317, z = -1.15 + row * 0.33;
+          key(x, x + 0.25, z, z + 0.24);
+        }
+      key(-0.9, 0.9, 0.17, 0.39);   // space bar
+      key(-0.65, 0.65, 0.58, 1.25); // trackpad
+    }
+
+    new ResizeObserver(() => {
+      const dpr = window.devicePixelRatio || 1;
+      W = canvas.clientWidth; H = canvas.clientHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }).observe(canvas);
+
+    // only play the video / react to the mouse while the device is on screen
+    let visible = false;
+    const video = root.querySelector('video');
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (video) visible ? video.play().catch(() => {}) : video.pause();
+      if (!visible) rest();
+    }).observe(root);
+
+    // turn toward the mouse, but only while it is within NEAR px of the device
+    const NEAR = 160;
+    const rest = () => { toYaw = YAW; toPitch = PITCH; root.classList.remove('near'); kick(); };
+    window.addEventListener('pointermove', (e) => {
+      if (still || !visible) return;
+      const r = root.getBoundingClientRect();
+      const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
+      const dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+      if (Math.hypot(dx, dy) > NEAR) return rest();
+      root.classList.add('near');
+      const x = (e.clientX - (r.left + r.width / 2)) / window.innerWidth;
+      const y = (e.clientY - (r.top + r.height / 2)) / window.innerHeight;
+      toYaw = YAW + Math.max(-0.35, Math.min(0.35, -x * 0.8));
+      toPitch = PITCH + Math.max(-0.12, Math.min(0.12, y * 0.25));
+      kick();
+    });
+    document.documentElement.addEventListener('pointerleave', rest);
+
+    // the frame loop only runs while the device is still turning, then it stops
+    let raf = 0;
+    const tick = () => {
+      raf = 0;
+      if (Math.abs(toYaw - yaw) + Math.abs(toPitch - pitch) > 0.001) {
+        yaw += (toYaw - yaw) * 0.08;
+        pitch += (toPitch - pitch) * 0.08;
+        draw();
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    function kick() { if (!raf) raf = requestAnimationFrame(tick); }
+  });
+</script>

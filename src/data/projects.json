@@ -1,0 +1,42 @@
+[
+  {
+    "title": "cointechnetwork.com",
+    "kind": "Website",
+    "description": "Website for Cointech Networks, an ISP. It has an FTTP coverage planner on Google Maps and billing automation integrated with MikroTik.",
+    "date": "2026-10-25",
+    "technologies": [],
+    "featured": true,
+    "device": "laptop",
+    "media": "/cointech.mp4",
+    "url": "https://cointechnetwork.com/"
+  },
+  {
+    "title": "Coinnect",
+    "kind": "Mobile app",
+    "description": "The first version of Cointechnetwork, built as a Flutter app.",
+    "date": "2025-11-30",
+    "technologies": [
+      "Flutter",
+      "Firebase"
+    ],
+    "featured": true,
+    "device": "phone",
+    "media": "/coinnect.mp4",
+    "url": "https://github.com/BertTWO/coinnect"
+  },
+  {
+  "title": "brainbyte.site",
+  "kind": "Web app",
+  "description": "Capstone learning platform for coding, SQL, and quiz exercises with course sections, enrollment codes, and AI-assisted practice workflows.",
+  "date": "2026-10-28",
+  "technologies": [
+    "Web",
+    "SQL",
+    "AI"
+  ],
+  "featured": false,
+  "device": "desktop",
+  "media": null,
+  "url": "https://brainbyte.site"
+}
+]

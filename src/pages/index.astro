@@ -1,0 +1,543 @@
+---
+import IdCard from '../components/IdCard.astro';
+import SketchDevice from '../components/SketchDevice.astro';
+import Skills from '../components/Skills.astro';
+import IdeaScene from '../components/IdeaScene.astro';
+import projects from '../data/projects.json';
+import sideProjects from '../data/side-projects.json';
+
+const name = 'Roberto Calimbo';
+const portrait = '/portrait.jpg';
+const linkLabel = (url: string) => (new URL(url).hostname.endsWith('github.com') ? 'View on GitHub' : 'Visit site');
+const formatProjectDate = (value: string | null) => {
+  if (!value) return '';
+  if (/^\d{4}$/.test(value)) return value;
+  const [year, month, day] = value.split('-');
+  return new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', ...(day ? { day: 'numeric' } : {}), timeZone: 'UTC' })
+    .format(new Date(Date.UTC(Number(year), Number(month) - 1, Number(day ?? 1))));
+};
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{name}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Gloria+Hallelujah&family=Caveat:wght@600&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <filter id="sketchy" x="-5%" y="-10%" width="110%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2" />
+      </filter>
+    </svg>
+    <div class="progress" aria-hidden="true"><svg></svg></div>
+    <nav><a href="#home">Home</a><a href="#work">Work</a><a href="#skills">Skills</a><a href="#contact">Contact</a></nav>
+
+   <header id="home" class="row">
+      <div class="hero-copy">
+        <svg class="doodle doodle-star" data-rough="spiral" viewBox="0 0 48 48" aria-hidden="true"></svg>
+        <svg class="doodle doodle-spark" data-rough="cube" viewBox="0 0 48 48" aria-hidden="true"></svg>
+        <svg class="doodle doodle-squig" data-rough="scribble" viewBox="0 0 80 24" aria-hidden="true"></svg>
+        <h1 aria-label={name}>{[...name].map((ch, i) => <span class="ch" aria-hidden="true" style={`--i:${i};--r:${(i % 3) - 1}`}>{ch === ' ' ? '\u00a0' : ch}</span>)}</h1>
+        <p class="quote-line"><strong>If I can dream it, I’ll build it.</strong> If I have to do it twice, <span class="marked-quote">I’ll script it.<svg class="quote-underline" data-quote-underline viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden="true"></svg></span></p>
+        <IdeaScene />
+      </div>
+      <div class="id-wrap">
+        <IdCard name={name} photo={portrait} />
+        <p class="note id-note">psst… drag the card
+          <svg class="note-arrow" data-rough="curl-arrow" viewBox="0 0 60 60" aria-hidden="true"></svg>
+        </p>
+      </div>
+    </header>
+
+
+    <h2 id="work" class="divider"><span class="rule" data-rough="line"></span><span class="title">Some of my work</span><span class="rule" data-rough="line"></span></h2>
+
+    {projects.map((project) => (
+      <section class:list={['row', 'project-row', { linked: project.url }]} aria-label={project.title} data-rough-box>
+        <div>
+          <div class="project-flags">
+            {project.featured && <span class="tag">Featured<svg class="tag-arrow" data-rough="arrow" viewBox="0 0 60 24" aria-hidden="true"></svg></span>}
+           
+          </div>
+          <h3>{project.title}</h3>
+          <p>{project.description}</p>
+          {project.date
+            ? <p class="project-kind">{project.kind} <span aria-hidden="true">·</span> <time datetime={project.date}>{formatProjectDate(project.date)}</time></p>
+            : <p class="project-kind">{project.kind}</p>}
+          {project.technologies.length > 0 && <p>{project.technologies.join(' · ')}</p>}
+          {project.url && <p><a class="project-link" href={project.url} target="_blank" rel="noopener noreferrer">{linkLabel(project.url)}<svg class="go-arrow" data-rough="arrow" viewBox="0 0 60 24" aria-hidden="true"></svg></a></p>}
+        </div>
+        <SketchDevice device={project.device} src={project.media ?? undefined} title={`${project.title} preview`} />
+      </section>
+    ))}
+
+    <h2 id="side" class="divider"><span class="rule" data-rough="line"></span><span class="title">Side projects</span><span class="rule" data-rough="line"></span></h2>
+    <div class="side-list">
+      {sideProjects.map((p) => (
+        <a class="side-card" href={p.url} target="_blank" rel="noopener noreferrer" data-rough-box>
+          <div class="thumb">
+            {p.image
+              ? <img src={p.image} alt={`${p.title} screenshot`} loading="lazy" />
+              : <svg class="thumb-ph" data-rough="browser" viewBox="0 0 160 110" aria-hidden="true"></svg>}
+          </div>
+          <div class="side-body">
+            <h3>{p.title}</h3>
+            <p>{p.description}</p>
+            <p class="project-kind">{p.kind}{p.date ? ` · ${formatProjectDate(p.date)}` : ''}</p>
+            <span class="note go">{linkLabel(p.url)}<svg class="go-arrow" data-rough="arrow" viewBox="0 0 60 24" aria-hidden="true"></svg></span>
+          </div>
+        </a>
+      ))}
+    </div>
+
+    <h2 id="skills" class="divider"><span class="rule" data-rough="line"></span><span class="title">What I work with</span><span class="rule" data-rough="line"></span></h2>
+    <Skills />
+
+    <footer id="contact">
+      <span class="rule footer-rule" data-rough="line"></span>
+      <svg class="plane-trail" viewBox="0 0 520 110" aria-hidden="true"></svg>
+      <h2>Let's work together</h2>
+      <p class="note footer-note">got a project? say hi :)</p>
+      <div class="contact-links" aria-label="Contact links">
+        <a class="contact-link" href="mailto:robertsambayon123@gmail.com">
+          <svg class="contact-icon" data-contact-icon="email" viewBox="0 0 32 32" aria-hidden="true"></svg>
+          <span class="contact-label">robertsambayon123@gmail.com</span>
+        </a>
+        <a class="contact-link" href="https://www.facebook.com/bert.calimbo" target="_blank" rel="noopener noreferrer">
+          <svg class="contact-icon" data-contact-icon="facebook" viewBox="0 0 32 32" aria-hidden="true"></svg>
+          <span class="contact-label">facebook.com/bert.calimbo</span>
+        </a>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  html { scroll-behavior: smooth; }
+  html { background: #faf7ef; }
+  body {
+    margin: 0 auto; max-width: 1250px; padding: 0 56px; overflow-x: hidden;
+    color: #222; font-family: 'Architects Daughter', 'Gloria Hallelujah', cursive; font-size: 18px; line-height: 1.6;
+    background-color: #faf7ef;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+      linear-gradient(#2f6fa81a 1px, transparent 1px),
+      linear-gradient(90deg, #2f6fa81a 1px, transparent 1px);
+    background-size: 160px 160px, 28px 28px, 28px 28px;
+  }
+  h1, h2, h3, .tag { font-family: 'Gloria Hallelujah', 'Architects Daughter', cursive; font-weight: 400; }
+  .note { font-family: 'Caveat', 'Architects Daughter', cursive; font-weight: 600; font-size: 1.35em; line-height: 1.1; }
+  .rule { flex: 1; height: 14px; display: block; }
+  .rule svg, svg.doodle, .tag-arrow, .note-arrow { overflow: visible; }
+  a { color: inherit; }
+  nav { display: flex; justify-content: center; gap: 40px; padding: 24px 0; position: relative; z-index: 1; }
+  nav a { text-decoration: none; position: relative; padding: 2px 6px; }
+  .nav-circle { position: absolute; left: -12px; top: -8px; pointer-events: none; overflow: visible; }
+  .nav-circle path { transition: stroke-dashoffset .55s cubic-bezier(.16,1,.3,1); stroke-dashoffset: var(--len, 0); }
+  nav a:hover .nav-circle path, nav a:focus-visible .nav-circle path { stroke-dashoffset: 0; }
+  .row { display: grid; grid-template-columns: 2fr 3fr; gap: 32px; align-items: center; margin-bottom: 72px; }
+  header.row { grid-template-columns: 3fr 2fr; align-items: start; margin-top: -72px; }
+  header.row > div:first-child { padding-top: 170px; }
+  h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.1; margin: 0 0 16px; }
+  h3 { font-size: 30px; margin: 8px 0; overflow-wrap: anywhere; }
+  .quote-line { max-width: 40ch; margin-top: 16px; font-size: 1.12em; line-height: 1.45; }
+  .marked-quote { position: relative; display: inline-block; white-space: nowrap; }
+  .quote-underline { position: absolute; left: -3%; bottom: -5px; width: 106%; height: 12px; overflow: visible; pointer-events: none; }
+  .hero-copy { position: relative; }
+  .doodle-star { position: absolute; width: 46px; height: 46px; right: 90px; top: 116px; transform: rotate(12deg); }
+  .id-wrap { position: relative; }
+  .id-note { position: absolute; left: calc(50% + 30px); top: 18px; margin: 0; width: 190px; font-size: 1.2em; white-space: nowrap; color: #c96751; transform: rotate(5deg); pointer-events: none; }
+  .note-arrow { position: absolute; left: -34px; top: 34px; width: 56px; height: 56px; }
+  .project-row { position: relative; isolation: isolate; padding: 32px 40px; margin-right: 12px; margin-bottom: 84px; }
+  .project-row .sketch-device { margin-top: -44px; margin-bottom: -44px; }
+  .project-row:nth-of-type(odd) { transform: rotate(-.5deg); }
+  .project-row:nth-of-type(even) { transform: rotate(.5deg); }
+  .project-row::before {
+    content: ''; position: absolute; top: -14px; left: 42%; width: 96px; height: 28px; z-index: 2;
+    background: repeating-linear-gradient(45deg, #f1d86a99 0 6px, #f6e69a99 6px 12px);
+    transform: rotate(-4deg); box-shadow: 0 1px 2px #0002;
+    clip-path: polygon(0 8%, 4% 0, 8% 10%, 12% 0, 100% 0, 96% 50%, 100% 100%, 12% 100%, 8% 90%, 4% 100%, 0 92%, 3% 50%);
+  }
+  .rough-bg { position: absolute; left: 0; top: 0; z-index: -1; overflow: visible; pointer-events: none; }
+  .tag { display: inline-flex; align-items: center; gap: 4px; transform: rotate(-4deg); font-size: 22px; color: #c96751; }
+  .tag-arrow { width: 54px; height: 22px; }
+  .project-flags { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 4px; }
+  .project-kind { margin: 10px 0 0; color: #5e5a50; font-size: 0.86em; }
+  .project-kind span { padding: 0 4px; }
+  .project-link { text-decoration: underline wavy; text-underline-offset: 4px; }
+  .divider { display: flex; align-items: center; gap: 20px; font-size: 32px; margin: 32px 0 64px; font-weight: 400; }
+  footer { text-align: center; padding: 48px 0 80px; }
+  footer p { margin: 8px 0 0; }
+  .footer-rule { display: block; margin: 0 auto 40px; max-width: 520px; }
+  .footer-note { color: #c96751; transform: rotate(-2deg); }
+  .contact-links { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 28px; margin-top: 24px; }
+  .contact-link { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; text-decoration: none; }
+  .contact-link:hover .contact-label { text-decoration: underline wavy #e77f66; text-underline-offset: 4px; }
+  .contact-label { overflow-wrap: anywhere; }
+  .contact-icon { width: 34px; height: 34px; overflow: visible; flex: none; }
+
+  h1, h3, .divider .title, footer h2 { filter: url(#sketchy); }
+  .project-link { position: static; display: inline-flex; align-items: center; gap: 6px; font-family: 'Caveat', cursive; font-weight: 600; font-size: 1.35em; color: #c96751; text-decoration: none; }
+  .project-link::after { content: ''; position: absolute; inset: 0; z-index: 3; }
+  .project-link:focus-visible { outline: none; }
+  .project-link:focus-visible::after, .side-card:focus-visible { outline: 3px dashed #c96751; outline-offset: 6px; }
+  .go-arrow { width: 44px; height: 18px; overflow: visible; transition: translate .25s cubic-bezier(.34, 1.56, .64, 1); }
+  .project-row.linked, .side-card { cursor: pointer; transition: translate .3s cubic-bezier(.34, 1.56, .64, 1); }
+  .project-row.linked:hover, .side-card:hover { translate: 0 -6px; }
+  .project-row.linked:hover .go-arrow, .side-card:hover .go-arrow { translate: 8px 0; }
+  .side-list { display: flex; flex-direction: column; gap: 48px; margin: 0 12px 84px 0; }
+  .side-card { position: relative; isolation: isolate; display: grid; grid-template-columns: 220px 1fr; gap: 32px; align-items: center; padding: 28px 36px; color: inherit; text-decoration: none; }
+  .side-card:nth-child(odd) { transform: rotate(.4deg); }
+  .side-card:nth-child(even) { transform: rotate(-.4deg); }
+  .side-card h3 { margin-top: 0; }
+  .side-card p { margin: 6px 0 0; }
+  .side-card .go { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; color: #c96751; }
+  .thumb img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border: 2px solid #222; border-radius: 5px 12px 7px 10px; }
+  .thumb-ph { display: block; width: 100%; height: auto; overflow: visible; }
+
+  /* ---------- life ---------- */
+  .progress { position: fixed; left: 0; right: 0; top: 0; height: 10px; z-index: 50; pointer-events: none; clip-path: inset(0 calc(100% - var(--p, 0) * 100%) 0 0); }
+  .progress svg { width: 100%; height: 10px; display: block; overflow: visible; }
+  .ch { display: inline-block; animation: ch-in .7s cubic-bezier(.34, 1.56, .64, 1) backwards; animation-delay: calc(.2s + var(--i) * 55ms); transition: transform .25s cubic-bezier(.34, 1.56, .64, 1); }
+  .ch:hover { transform: translateY(-6px) rotate(calc(var(--r) * 5deg)); }
+  @keyframes ch-in { from { opacity: 0; transform: translateY(.55em) rotate(calc(var(--r) * 10deg)) scale(.8); } }
+  .quote-line, nav { animation: soft-in .8s ease backwards; }
+  .quote-line { animation-delay: .9s; }
+  nav { animation-delay: .1s; }
+  @keyframes soft-in { from { opacity: 0; } }
+  .doodle-star { animation: twinkle 3.2s ease-in-out infinite; }
+  .doodle-spark { position: absolute; width: 30px; height: 30px; left: 20px; top: 112px; animation: twinkle 2.6s ease-in-out -1s infinite; }
+  .doodle-squig { position: absolute; width: 70px; height: 20px; right: 0; top: 100px; animation: drift 5s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { scale: 1; rotate: 0deg; } 50% { scale: 1.18; rotate: 14deg; } }
+  @keyframes drift { 0%, 100% { translate: 0 0; } 50% { translate: 8px -5px; } }
+  .boil { opacity: 0; animation: boil .9s steps(1, end) infinite; animation-delay: calc(var(--f) * .3s); }
+  @keyframes boil { 0% { opacity: 1; } 33.3% { opacity: 0; } }
+  .boil[style*="--f: 0"], .boil[style*="--f:0"] { opacity: 1; }
+  .project-row .sketch-device { animation: bob 7s ease-in-out infinite paused; }
+  .project-row .sketch-device.near { animation-play-state: running; }
+  .project-row:nth-of-type(even) .sketch-device { animation-delay: -3.5s; }
+  @keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -9px; } }
+  .divider .title { position: relative; isolation: isolate; padding: 0 6px; white-space: nowrap; }
+  .mark { position: absolute; left: -8px; right: -8px; bottom: 2px; width: calc(100% + 16px); height: 55%; z-index: -1; overflow: visible; }
+  .plane-trail { display: block; width: min(100%, 520px); height: auto; margin: 0 auto -24px; overflow: visible; }
+  .contact-link:hover .contact-icon { animation: wiggle .5s ease; }
+  @keyframes wiggle { 25% { transform: rotate(-12deg) scale(1.1); } 60% { transform: rotate(8deg) scale(1.1); } }
+  html.sketch-cursor, html.sketch-cursor * { cursor: none !important; }
+  .sketch-cursor-el { position: fixed; top: 0; left: 0; width: 28px; height: 36px; pointer-events: none; z-index: 9999; opacity: 0; transition: opacity .2s; }
+  .sketch-cursor-el.on { opacity: 1; }
+  .sketch-cursor-el svg { position: absolute; inset: 0; overflow: visible; }
+  .cursor-hand, .sketch-cursor-el.link .cursor-arrow { display: none; }
+  .sketch-cursor-el.link .cursor-hand { display: block; }
+  .cursor-frame { opacity: 0; animation: cursor-boil 1.35s steps(1, end) infinite; animation-delay: calc(var(--f) * .45s); }
+  @keyframes cursor-boil { 0% { opacity: 1; } 33.3% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .cursor-frame.f0 { opacity: 1; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .boil { opacity: 0; } .boil:first-of-type { opacity: 1; }
+  }
+  @media (max-width: 760px) {
+    .doodle-spark { left: auto; right: 54px; top: 20px; }
+    .doodle-squig { left: auto; right: 10px; top: 120px; }
+  }
+  @media (max-width: 760px) {
+    .row, header.row { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+    header.row > div:first-child { padding-top: 16px; }
+    .doodle-star { left: auto; right: 8px; top: 70px; }
+    .project-row { padding: 32px 20px; }
+    .side-card { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 24px 20px; }
+    .project-row .sketch-device { margin-top: -20px; margin-bottom: -20px; }
+    .divider { font-size: 26px; gap: 12px; white-space: nowrap; }
+    .id-note { left: auto; right: 0; }
+    .contact-links { flex-direction: column; gap: 12px; }
+  }
+</style>
+
+<script>
+  import rough from 'roughjs';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const INK = '#222';
+
+  const strokePaths = (svg: Element) =>
+    [...svg.querySelectorAll<SVGPathElement>('path')].filter((p) => (p.getAttribute('stroke') ?? 'none') !== 'none');
+
+  // hide the strokes, then draw them when the element scrolls into view
+  function drawOnScroll(svg: SVGSVGElement, target: Element = svg, duration = 800) {
+    if (still) return;
+    const paths = strokePaths(svg);
+    const lengths = paths.map((p) => p.getTotalLength());
+    paths.forEach((p, i) => { p.style.strokeDasharray = `${lengths[i]}`; p.style.strokeDashoffset = `${lengths[i]}`; });
+    const run = () => paths.forEach((p, i) => p.animate(
+      [{ strokeDashoffset: lengths[i] }, { strokeDashoffset: 0 }],
+      { duration, delay: i * 70, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' },
+    ));
+    if (!('IntersectionObserver' in window)) return run();
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      run(); io.disconnect();
+    }, { threshold: 0.15 });
+    io.observe(target);
+  }
+
+  // small fixed doodles: arrows, stars
+  document.querySelectorAll<SVGSVGElement>('[data-rough]').forEach((svg) => {
+    const kind = svg.dataset.rough;
+    const rc = rough.svg(svg);
+    const o = { stroke: INK, strokeWidth: 2.2, roughness: 1.2, seed: 5 };
+    if (kind === 'arrow') {
+      svg.replaceChildren(
+        rc.path('M 2 14 C 18 4, 34 22, 54 11', { ...o, stroke: '#c96751' }),
+        rc.path('M 54 11 L 44 3', { ...o, stroke: '#c96751', seed: 6 }),
+        rc.path('M 54 11 L 43 19', { ...o, stroke: '#c96751', seed: 7 }),
+      );
+    } else if (kind === 'curl-arrow') {
+      svg.replaceChildren(
+        rc.path('M 52 4 C 20 0, 6 24, 14 50', { ...o, stroke: '#c96751' }),
+        rc.path('M 14 50 L 7 38', { ...o, stroke: '#c96751', seed: 6 }),
+        rc.path('M 14 50 L 25 41', { ...o, stroke: '#c96751', seed: 7 }),
+      );
+    } else if (kind === 'star') {
+      const pts: [number, number][] = [];
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 9 : 21, a = -Math.PI / 2 + (i * Math.PI) / 5;
+        pts.push([24 + r * Math.cos(a), 24 + r * Math.sin(a)]);
+      }
+      svg.replaceChildren(rc.polygon(pts, { ...o, stroke: '#d9a520', fill: '#f6d55c', fillStyle: 'hachure', hachureGap: 4, seed: 9 }));
+    } else if (kind === 'spark') {
+      svg.replaceChildren(
+        rc.path('M 24 4 C 25 16, 32 23, 44 24 C 32 25, 25 32, 24 44 C 23 32, 16 25, 4 24 C 16 23, 23 16, 24 4 Z', { ...o, stroke: '#456d54', strokeWidth: 2, seed: 12 }),
+      );
+    } else if (kind === 'squiggle') {
+      svg.replaceChildren(rc.path('M 3 14 C 10 2, 16 2, 22 12 S 34 22, 41 10 S 54 2, 60 12 S 72 20, 77 8', { ...o, stroke: '#5269a6', strokeWidth: 2.4, seed: 13 }));
+    } else if (kind === 'browser') {
+      svg.replaceChildren(
+        rc.rectangle(4, 6, 152, 98, { ...o, strokeWidth: 2.4, fill: '#fffdf7', fillStyle: 'solid', seed: 14 }),
+        rc.line(4, 26, 156, 26, { ...o, seed: 15 }),
+        rc.circle(16, 16, 6, { ...o, stroke: '#c96751', fill: '#c96751', fillStyle: 'solid', seed: 16 }),
+        rc.circle(30, 16, 6, { ...o, stroke: '#d9a520', fill: '#d9a520', fillStyle: 'solid', seed: 17 }),
+        rc.circle(44, 16, 6, { ...o, stroke: '#456d54', fill: '#456d54', fillStyle: 'solid', seed: 18 }),
+        rc.path('M 80 42 L 80 74', { ...o, stroke: '#c96751', strokeWidth: 3.2, seed: 19 }),
+        rc.path('M 66 62 L 80 76 L 94 62', { ...o, stroke: '#c96751', strokeWidth: 3.2, seed: 20 }),
+        rc.path('M 62 88 L 98 88', { ...o, stroke: '#c96751', strokeWidth: 3.2, seed: 21 }),
+      );
+    } else if (kind === 'line') {
+      return; // sized lines are handled below
+    }
+    if (kind !== 'line') drawOnScroll(svg);
+  });
+
+  // wobbly rules (section dividers, footer): redrawn to the element's width
+  document.querySelectorAll<HTMLElement>('.rule[data-rough="line"]').forEach((el, i) => {
+    const svg = document.createElementNS(NS, 'svg') as SVGSVGElement;
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'display:block;width:100%;height:14px;overflow:visible';
+    el.append(svg);
+    let first = true;
+    const draw = () => {
+      const w = el.clientWidth;
+      if (!w) return;
+      svg.setAttribute('viewBox', `0 0 ${w} 14`);
+      svg.replaceChildren(rough.svg(svg).line(2, 7, w - 2, 7, { stroke: INK, strokeWidth: 2.4, roughness: 1.8, bowing: 1.5, seed: 30 + i }));
+      if (first) { first = false; drawOnScroll(svg, el, 1000); }
+    };
+    new ResizeObserver(draw).observe(el);
+  });
+
+  // sketchy card behind each project: hatched offset shadow + paper sheet
+  document.querySelectorAll<HTMLElement>('[data-rough-box]').forEach((el, i) => {
+    const svg = document.createElementNS(NS, 'svg') as SVGSVGElement;
+    svg.classList.add('rough-bg');
+    svg.setAttribute('aria-hidden', 'true');
+    el.prepend(svg);
+    let first = true;
+    const draw = () => {
+      const w = el.offsetWidth, h = el.offsetHeight;
+      svg.setAttribute('width', `${w}`); svg.setAttribute('height', `${h}`);
+      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      const rc = rough.svg(svg);
+      svg.replaceChildren(
+        rc.rectangle(11, 11, w - 4, h - 4, {
+          fill: '#e8c9bd', fillStyle: 'hachure', hachureGap: 8, hachureAngle: -40, fillWeight: 1.4,
+          stroke: '#c96751', strokeWidth: 1.6, roughness: 1.3, seed: 40 + i,
+        }),
+        rc.rectangle(2, 2, w - 4, h - 4, {
+          fill: '#fffdf7', fillStyle: 'solid', stroke: INK, strokeWidth: 2.4, roughness: 1.5, bowing: 1.2, seed: 50 + i,
+        }),
+      );
+      if (first) { first = false; drawOnScroll(svg, el, 900); }
+    };
+    new ResizeObserver(draw).observe(el);
+  });
+
+
+  // pencil line at the top that fills as you scroll
+  const bar = document.querySelector<HTMLElement>('.progress');
+  const barSvg = bar?.querySelector('svg') as SVGSVGElement | undefined;
+  if (bar && barSvg) {
+    const drawBar = () => {
+      const w = innerWidth;
+      barSvg.setAttribute('viewBox', `0 0 ${w} 10`);
+      barSvg.replaceChildren(rough.svg(barSvg).line(0, 5, w, 5, { stroke: '#c96751', strokeWidth: 3.5, roughness: 1.6, bowing: 2, seed: 77 }));
+    };
+    drawBar(); addEventListener('resize', drawBar);
+    const upd = () => bar.style.setProperty('--p', `${Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight))}`);
+    upd(); addEventListener('scroll', upd, { passive: true });
+  }
+
+  // marker highlight behind section titles
+  document.querySelectorAll<HTMLElement>('.divider .title').forEach((t, i) => {
+    const svg = document.createElementNS(NS, 'svg') as SVGSVGElement;
+    svg.classList.add('mark'); svg.setAttribute('aria-hidden', 'true');
+    t.prepend(svg);
+    const draw = () => {
+      const w = t.offsetWidth + 16, h = Math.max(14, t.offsetHeight * 0.55);
+      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      svg.replaceChildren(rough.svg(svg).line(4, h / 2, w - 4, h / 2, { stroke: '#f6d55c', strokeWidth: h * 0.8, roughness: 2.2, bowing: 2, seed: 90 + i }));
+      if (!svg.dataset.done) { svg.dataset.done = '1'; drawOnScroll(svg, t, 700); }
+    };
+    new ResizeObserver(draw).observe(t);
+  });
+
+  // a paper plane loops along a dotted trail above the contact heading
+  document.querySelectorAll<SVGSVGElement>('.plane-trail').forEach((svg) => {
+    const d = 'M 10 90 C 80 100, 120 20, 190 38 S 250 100, 300 62 S 380 -4, 440 30 S 500 40, 512 18';
+    const rc = rough.svg(svg);
+    svg.append(rc.path(d, { stroke: '#8a8576', strokeWidth: 1.6, roughness: 1, strokeLineDash: [3, 9], seed: 5 }));
+    const geo = document.createElementNS(NS, 'path'); geo.setAttribute('d', d); geo.setAttribute('fill', 'none');
+    svg.append(geo);
+    const plane = document.createElementNS(NS, 'g');
+    plane.append(
+      rc.polygon([[-12, -2], [14, 0], [-12, 9], [-6, 3]], { stroke: INK, strokeWidth: 1.8, roughness: 0.8, fill: '#fffdf7', fillStyle: 'solid', seed: 8 }),
+      rc.line(-6, 3, 14, 0, { stroke: INK, strokeWidth: 1.4, roughness: 0.6, seed: 9 }),
+    );
+    svg.append(plane);
+    const len = geo.getTotalLength();
+    const at = (k: number) => {
+      const p = geo.getPointAtLength(k * len), q = geo.getPointAtLength(Math.min(len, k * len + 2));
+      plane.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${(Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI})`);
+    };
+    if (still) return at(0.92);
+    let t0 = 0, on = false;
+    new IntersectionObserver((e) => { on = e.some((x) => x.isIntersecting); }).observe(svg);
+    const tick = (now: number) => {
+      if (!t0) t0 = now;
+      if (on) { const k = ((now - t0) / 9000) % 1; at(k); plane.setAttribute('opacity', `${Math.min(1, k * 10, (1 - k) * 10)}`); }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+
+  // nav: a scribbled circle swirls around the link on hover / focus
+  document.querySelectorAll<HTMLAnchorElement>('nav a').forEach((a, i) => {
+    const svg = document.createElementNS(NS, 'svg') as SVGSVGElement;
+    svg.classList.add('nav-circle');
+    svg.setAttribute('aria-hidden', 'true');
+    a.append(svg);
+    const draw = () => {
+      const w = a.offsetWidth + 12, h = a.offsetHeight + 12;
+      svg.setAttribute('width', `${w}`); svg.setAttribute('height', `${h}`);
+      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      svg.replaceChildren(rough.svg(svg).ellipse(w / 2, h / 2, w - 4, h - 2, {
+        stroke: '#c96751', strokeWidth: 2, roughness: 1.4, seed: 60 + i,
+      }));
+      strokePaths(svg).forEach((p) => {
+        const len = p.getTotalLength();
+        p.style.strokeDasharray = `${len}`;
+        if (still) p.style.strokeDashoffset = '0'; else p.style.setProperty('--len', `${len}`);
+      });
+    };
+    new ResizeObserver(draw).observe(a);
+    document.fonts?.ready.then(draw);
+  });
+
+  document.querySelectorAll<SVGSVGElement>('[data-quote-underline]').forEach((svg) => {
+    const line = rough.svg(svg).path('M 2 16 C 55 7, 146 13, 218 6', {
+      stroke: '#e77f66', strokeWidth: 5, roughness: 0.7, bowing: 0.45, seed: 17,
+    });
+    svg.replaceChildren(line);
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const paths = [...svg.querySelectorAll<SVGPathElement>('path')];
+    const lengths = paths.map((path) => path.getTotalLength());
+    paths.forEach((path, index) => {
+      path.style.strokeDasharray = `${lengths[index]}`;
+      path.style.strokeDashoffset = `${lengths[index]}`;
+    });
+
+    const reveal = () => paths.forEach((path, index) => {
+      path.animate(
+        [{ strokeDashoffset: lengths[index] }, { strokeDashoffset: 0 }],
+        { duration: 650, delay: index * 60, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' },
+      );
+    });
+
+    if (!('IntersectionObserver' in window)) {
+      reveal();
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      reveal();
+      observer.disconnect();
+    }, { threshold: 0.35 });
+    observer.observe(svg);
+  });
+
+  document.querySelectorAll<SVGSVGElement>('[data-contact-icon]').forEach((svg) => {
+    const rc = rough.svg(svg);
+    if (svg.dataset.contactIcon === 'email') {
+      svg.replaceChildren(
+        rc.rectangle(3.5, 6.5, 25, 19, { stroke: '#c96751', strokeWidth: 1.8, roughness: 0.75, seed: 81 }),
+        rc.line(4, 8, 16, 17, { stroke: '#c96751', strokeWidth: 1.8, roughness: 0.7, seed: 82 }),
+        rc.line(28, 8, 16, 17, { stroke: '#c96751', strokeWidth: 1.8, roughness: 0.7, seed: 83 }),
+      );
+    } else if (svg.dataset.contactIcon === 'facebook') {
+      svg.replaceChildren(rc.path('M 19 28 L 19 16 C 19 12 21 10 25 10 L 25 5 L 21 5 C 16 5 14 8 14 13 L 14 16 L 10 16 L 10 20 L 14 20 L 14 28', {
+        stroke: '#5269a6', strokeWidth: 2.6, roughness: 0.65, bowing: 0.35, seed: 84,
+      }));
+    }
+  });
+
+  // sketchy cursor: three hand-drawn arrows with different wobble, swapped slowly (squigglevision)
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const el = document.createElement('div');
+    el.className = 'sketch-cursor-el';
+    el.setAttribute('aria-hidden', 'true');
+    const arrow: [number, number][] = [[3, 3], [3, 27], [9, 21], [13, 31], [18, 29], [14, 20], [22, 20]];
+    // pointing hand: index finger up, three knuckles, palm
+    const hand: [number, number][] = [[2, 5], [4.5, 2], [7, 5], [7, 12.5], [10, 11.5], [12, 12], [14, 13], [16, 13.5], [19, 14.5], [19, 24], [15, 30], [8, 30], [4, 25], [2, 18]];
+    const look = { stroke: INK, strokeWidth: 2, roughness: 1.3, bowing: 1, fill: '#fffdf7', fillStyle: 'solid' } as const;
+    (['arrow', 'hand'] as const).forEach((kind) => [0, 1, 2].forEach((f) => {
+      const svg = document.createElementNS(NS, 'svg');
+      const rc = rough.svg(svg);
+      svg.setAttribute('viewBox', '0 0 28 36');
+      svg.setAttribute('class', `cursor-frame cursor-${kind} f${f}`);
+      svg.style.setProperty('--f', `${f}`);
+      if (kind === 'arrow') svg.append(rc.polygon(arrow, { ...look, seed: 31 + f }));
+      else svg.append(
+        rc.polygon(hand, { ...look, seed: 41 + f }),
+        rc.line(11, 12, 11, 19, { stroke: INK, strokeWidth: 1.6, roughness: 1.1, seed: 51 + f }),
+        rc.line(15, 13.5, 15, 19, { stroke: INK, strokeWidth: 1.6, roughness: 1.1, seed: 61 + f }),
+      );
+      el.append(svg);
+    }));
+    document.body.append(el);
+    document.documentElement.classList.add('sketch-cursor');
+
+    window.addEventListener('pointermove', (e) => {
+      const link = !!(e.target as Element).closest?.('a, button, [data-rough-box], .project-row.linked');
+      const [hx, hy] = link ? [4.5, 2] : [3, 3]; // the arrow tip / fingertip sits on the pointer
+      el.style.transform = `translate(${e.clientX - hx}px, ${e.clientY - hy}px)`;
+      el.classList.add('on');
+      el.classList.toggle('link', link);
+    });
+    document.documentElement.addEventListener('pointerleave', () => el.classList.remove('on'));
+  }
+</script>

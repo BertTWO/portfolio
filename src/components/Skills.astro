@@ -1,0 +1,142 @@
+---
+import skills from '../data/skills.json';
+---
+<div class="skills-grid">
+  {skills.map((group) => (
+    <div class="skill-card" data-rough-box style={`--accent:${group.color}`}>
+      <h3>{group.category}</h3>
+      <ul>
+        {group.items.map((item) => (
+          <li class="skill">
+            <svg class="skill-icon" data-skill-icon={item.icon} data-skill-name={item.name} data-color={group.color} viewBox="0 0 40 40" aria-hidden="true"></svg>
+            <span>{item.name}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
+</div>
+
+<style>
+  .skills-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 48px; margin: 0 12px 84px 0; }
+  .skill-card { position: relative; isolation: isolate; padding: 28px 32px 32px; }
+  .skill-card:nth-child(odd) { transform: rotate(-.6deg); }
+  .skill-card:nth-child(even) { transform: rotate(.5deg); }
+  h3 { margin: 0 0 16px; color: var(--accent); }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 18px 22px; }
+  .skill { display: flex; flex-direction: column; align-items: center; width: 84px; text-align: center; font-size: 15px; line-height: 1.2; gap: 4px; }
+  .skill-icon { width: 46px; height: 46px; overflow: visible; transition: transform .25s cubic-bezier(.34,1.56,.64,1); }
+  .skill:hover .skill-icon { transform: rotate(-8deg) scale(1.15); }
+  @media (prefers-reduced-motion: reduce) { .skill-icon { transition: none; } .skill:hover .skill-icon { transform: none; } }
+  @media (max-width: 760px) {
+    .skills-grid { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+    .skill-card { padding: 24px 20px 28px; }
+  }
+</style>
+
+<script>
+  import rough from 'roughjs';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  type Opts = Record<string, unknown>;
+
+  function drawIcon(svg: SVGSVGElement, target: SVGGElement, baseSeed: number) {
+    const c = svg.dataset.color ?? '#222';
+    const rc = rough.svg(svg);
+    let seed = baseSeed;
+    const o = (extra: Opts = {}): Opts => ({ stroke: c, strokeWidth: 2, roughness: 1.1, bowing: 1, seed: seed++, ...extra });
+    const add = (...els: Element[]) => target.append(...els);
+    const text = (t: string, size = 13, y = 25) => {
+      const el = document.createElementNS(NS, 'text');
+      el.textContent = t;
+      el.setAttribute('x', '20'); el.setAttribute('y', `${y}`); el.setAttribute('text-anchor', 'middle');
+      el.setAttribute('font-size', `${size}`); el.setAttribute('fill', c);
+      el.setAttribute('style', "font-family:'Architects Daughter','Gloria Hallelujah',cursive");
+      return el;
+    };
+    const path = (d: string, extra: Opts = {}) => rc.path(d, o(extra));
+    const poly = (pts: [number, number][], extra: Opts = {}) => rc.polygon(pts, o(extra));
+    const rot = (deg: number, el: Element) => {
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('transform', `rotate(${deg} 20 20)`); g.append(el); return g;
+    };
+    const hex = (): [number, number][] => [[20, 3], [35, 11], [35, 29], [20, 37], [5, 29], [5, 11]];
+    const shield = (): [number, number][] => [[6, 5], [34, 5], [31, 30], [20, 36], [9, 30]];
+    const cyl = () => [
+      rc.ellipse(20, 10, 28, 10, o()),
+      path('M 6 10 L 6 30 C 6 37, 34 37, 34 30 L 34 10'),
+    ];
+    const cloud = () => path('M 10 30 C 1 30 1 17 11 17 C 12 7 29 7 30 18 C 39 18 39 30 31 30 Z');
+    const kind = svg.dataset.skillIcon;
+    const letters = (svg.dataset.skillName ?? '?').replace(/[^A-Za-z0-9#]/g, '').slice(0, 2);
+
+    switch (kind) {
+      case 'php': add(rc.ellipse(20, 20, 36, 22, o()), text('php', 12, 24)); break;
+      case 'js': add(rc.rectangle(5, 5, 30, 30, o()), text('JS', 14, 27)); break;
+      case 'ts': add(rc.rectangle(5, 5, 30, 30, o()), text('TS', 14, 27)); break;
+      case 'python': add(rc.circle(20, 20, 34, o()), text('Py', 14, 25)); break;
+      case 'csharp': add(poly(hex()), text('C#', 13, 25)); break;
+      case 'dart': add(poly([[5, 22], [21, 5], [35, 5], [35, 19], [18, 35]]), path('M 21 5 L 35 19')); break;
+      case 'html': add(poly(shield()), text('<>', 14, 25)); break;
+      case 'css': add(poly(shield()), text('{ }', 13, 25)); break;
+      case 'react':
+        add(rc.ellipse(20, 20, 36, 13, o()), rot(60, rc.ellipse(20, 20, 36, 13, o())), rot(120, rc.ellipse(20, 20, 36, 13, o())), rc.circle(20, 20, 5, o({ fill: c, fillStyle: 'solid' })));
+        break;
+      case 'flutter':
+        add(poly([[24, 4], [7, 21], [12, 26], [34, 4]]), poly([[22, 20], [34, 32], [27, 36], [14, 24]]), path('M 20 28 L 26 34'));
+        break;
+      case 'laravel': add(poly([[6, 8], [20, 3], [34, 8], [34, 30], [20, 37], [6, 30]]), text('L', 16, 27)); break;
+      case 'node': add(poly(hex()), text('JS', 11, 25)); break;
+      case 'nest':
+        add(path('M 8 16 L 9 4 L 18 10'), path('M 32 16 L 31 4 L 22 10'), rc.ellipse(20, 23, 30, 22, o()), text('N', 13, 28));
+        break;
+      case 'tailwind':
+        add(path('M 4 15 C 9 5, 15 5, 20 13 C 25 21, 31 21, 36 11'), path('M 4 27 C 9 17, 15 17, 20 25 C 25 33, 31 33, 36 23'));
+        break;
+      case 'bootstrap': add(rc.rectangle(5, 5, 30, 30, o({ roughness: 1.4 })), text('B', 17, 28)); break;
+      case 'mysql': add(...cyl(), path('M 6 20 C 6 27, 34 27, 34 20')); break;
+      case 'postgres': add(...cyl(), path('M 6 18 C 6 25, 34 25, 34 18'), path('M 6 26 C 6 33, 34 33, 34 26')); break;
+      case 'sqlite': add(poly([[8, 4], [26, 4], [34, 12], [34, 36], [8, 36]]), path('M 26 4 L 26 12 L 34 12'), path('M 14 22 L 28 22'), path('M 14 28 L 28 28')); break;
+      case 'redis':
+        add(poly([[20, 5], [36, 12], [20, 19], [4, 12]]), path('M 4 20 L 20 27 L 36 20'), path('M 4 28 L 20 35 L 36 28'));
+        break;
+      case 'firebase':
+        add(path('M 9 34 L 14 6 L 22 21 L 26 14 L 32 34 L 20 38 Z'), path('M 14 6 L 9 34'));
+        break;
+      case 'docker':
+        add(rc.rectangle(7, 12, 7, 7, o()), rc.rectangle(15, 12, 7, 7, o()), rc.rectangle(23, 12, 7, 7, o()), rc.rectangle(15, 4, 7, 7, o()), rc.rectangle(7, 20, 7, 7, o()), rc.rectangle(15, 20, 7, 7, o()),
+          path('M 2 24 C 6 36, 28 38, 37 22 C 34 20, 34 17, 36 15'));
+        break;
+      case 'compose':
+        add(rc.rectangle(10, 4, 24, 10, o()), rc.rectangle(8, 15, 24, 10, o()), rc.rectangle(6, 26, 24, 10, o()));
+        break;
+      case 'cicd':
+        add(path('M 33 14 C 28 3, 10 4, 7 17'), path('M 7 26 C 12 37, 30 36, 33 23'), path('M 33 14 L 34 5'), path('M 33 14 L 24 13'), path('M 7 26 L 6 35'), path('M 7 26 L 16 27'));
+        break;
+      case 'ec2':
+        add(rc.rectangle(5, 6, 30, 12, o()), rc.rectangle(5, 22, 30, 12, o()), rc.circle(11, 12, 3, o({ fill: c, fillStyle: 'solid' })), rc.circle(11, 28, 3, o({ fill: c, fillStyle: 'solid' })), path('M 19 12 L 30 12'), path('M 19 28 L 30 28'));
+        break;
+      case 's3':
+        add(rc.ellipse(20, 9, 30, 8, o()), path('M 5 9 L 9 34 C 12 38, 28 38, 31 34 L 35 9'));
+        break;
+      case 'lightnode': add(poly([[24, 3], [8, 22], [19, 22], [15, 37], [32, 16], [21, 16]])); break;
+      case 'cloud': add(cloud(), text('R2', 10, 27)); break;
+      case 'linux':
+        add(rc.ellipse(20, 20, 24, 32, o()), rc.ellipse(20, 25, 13, 19, o({ roughness: 0.8 })), rc.circle(16, 12, 3, o({ fill: c, fillStyle: 'solid' })), rc.circle(24, 12, 3, o({ fill: c, fillStyle: 'solid' })), poly([[17, 16], [23, 16], [20, 20]], { fill: c, fillStyle: 'solid' }), path('M 5 36 L 13 34'), path('M 35 36 L 27 34'));
+        break;
+      case 'bash': add(rc.rectangle(3, 7, 34, 26, o()), path('M 9 15 L 15 20 L 9 25'), path('M 19 26 L 29 26')); break;
+      default: add(rc.circle(20, 20, 34, o()), text(letters, 14, 25));
+    }
+  }
+
+  // three slightly different drawings per icon, swapped in a loop: the classic hand-drawn "boil"
+  document.querySelectorAll<SVGSVGElement>('[data-skill-icon]').forEach((svg, n) => {
+    for (let f = 0; f < 3; f++) {
+      const g = document.createElementNS(NS, 'g');
+      g.classList.add('boil');
+      g.style.setProperty('--f', `${f}`);
+      svg.append(g);
+      drawIcon(svg, g, 100 + n * 7 + f * 1000);
+    }
+  });
+</script>

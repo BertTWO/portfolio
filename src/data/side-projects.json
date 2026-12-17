@@ -1,0 +1,11 @@
+[
+  {
+    "title": "AudioGrabber",
+    "kind": "Browser extension",
+    "description": "A browser extension that downloads music from YouTube and YouTube Music in one click.",
+    "date": null,
+    "technologies": [],
+    "image": "/audio-graber-ss.webp",
+    "url": "https://github.com/BertTWO/audiograbber-ext"
+  }
+]

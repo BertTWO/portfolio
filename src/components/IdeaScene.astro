@@ -1,0 +1,85 @@
+---
+// An idea (lightbulb) becomes a working app: dashed wireframe -> coloured UI.
+---
+<svg class="idea" viewBox="0 0 300 150" role="img" aria-label="A sketch of a lightbulb idea turning into a finished app">
+  <g class="glow"></g>
+  <g class="bulb"></g>
+  <g class="arrow"></g>
+  <g class="phone"></g>
+  <g class="wire"></g>
+  <g class="ui"></g>
+  <g class="sparks"></g>
+</svg>
+
+<style>
+  .idea { display: block; width: 100%; max-width: 300px; height: auto; margin-top: 26px; overflow: visible; }
+  .idea g { transform-box: fill-box; transform-origin: center; }
+  .glow { opacity: 0; animation: glow 7s ease-in-out infinite; }
+  .wire { animation: wire 7s ease-in-out infinite; }
+  .ui { opacity: 0; animation: ui 7s cubic-bezier(.34, 1.56, .64, 1) infinite; }
+  .sparks { opacity: 0; animation: sparks 7s ease-out infinite; }
+  .bulb { animation: bulb 7s ease-in-out infinite; }
+  :global(.idea .arrow path) { stroke-dasharray: 100; stroke-dashoffset: 100; animation: draw 7s ease-in-out infinite; }
+  @keyframes glow { 0%, 12% { opacity: 0; } 26%, 48% { opacity: .55; } 62%, 100% { opacity: 0; } }
+  @keyframes bulb { 0%, 12%, 62%, 100% { rotate: 0deg; } 20% { rotate: -5deg; } 28% { rotate: 4deg; } 36% { rotate: 0deg; } }
+  @keyframes draw { 0%, 30% { stroke-dashoffset: 100; } 44%, 90% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -100; } }
+  @keyframes wire { 0%, 40% { opacity: 1; } 48%, 92% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes ui { 0%, 42% { opacity: 0; scale: .88; } 52% { opacity: 1; scale: 1.05; } 58%, 92% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: .96; } }
+  @keyframes sparks { 0%, 46% { opacity: 0; scale: .4; } 54% { opacity: 1; scale: 1.15; } 70%, 100% { opacity: 0; scale: 1.4; } }
+  @media (prefers-reduced-motion: reduce) {
+    .glow { opacity: .45; animation: none; } .bulb, .sparks { animation: none; } .sparks { opacity: 0; }
+    .wire { opacity: 0; animation: none; } .ui { opacity: 1; animation: none; scale: 1; }
+    :global(.idea .arrow path) { animation: none; stroke-dashoffset: 0; }
+  }
+</style>
+
+<script>
+  import rough from 'roughjs';
+
+  document.querySelectorAll<SVGSVGElement>('.idea').forEach((svg) => {
+    const rc = rough.svg(svg);
+    const q = (s: string) => svg.querySelector<SVGGElement>(s)!;
+    const INK = '#222', CORAL = '#c96751', GOLD = '#d9a520', GREEN = '#456d54', BLUE = '#5269a6';
+    const o = (seed: number, extra = {}) => ({ stroke: INK, strokeWidth: 2.2, roughness: 1.2, seed, ...extra });
+
+    // glow behind the bulb
+    q('.glow').append(rc.circle(48, 58, 70, { fill: '#f6d55c', fillStyle: 'solid', stroke: 'none', seed: 1 }));
+
+    // bulb with rays
+    q('.bulb').append(
+      rc.path('M 48 28 C 20 28, 20 66, 38 82 L 38 92 L 58 92 L 58 82 C 76 66, 76 28, 48 28 Z', o(2, { fill: '#fff6cf', fillStyle: 'solid' })),
+      rc.line(40, 100, 56, 100, o(3)), rc.line(42, 108, 54, 108, o(4)),
+      rc.path('M 41 62 L 45 52 L 51 62 L 55 52', o(5, { stroke: GOLD, strokeWidth: 2 })),
+      rc.line(48, 8, 48, 16, o(6, { stroke: GOLD })), rc.line(18, 20, 24, 26, o(7, { stroke: GOLD })), rc.line(78, 20, 72, 26, o(8, { stroke: GOLD })),
+      rc.line(8, 52, 15, 54, o(9, { stroke: GOLD })), rc.line(88, 52, 81, 54, o(10, { stroke: GOLD })),
+    );
+
+    // arrow
+    const a = q('.arrow');
+    a.append(
+      rc.path('M 94 70 C 112 48, 138 48, 160 68', o(11, { stroke: CORAL })),
+      rc.path('M 160 68 L 149 64', o(12, { stroke: CORAL })),
+      rc.path('M 160 68 L 156 57', o(13, { stroke: CORAL })),
+    );
+    a.querySelectorAll('path').forEach((p) => p.setAttribute('pathLength', '100'));
+
+    // phone body
+    q('.phone').append(rc.rectangle(178, 10, 84, 130, o(14, { fill: '#fffdf7', fillStyle: 'solid', roughness: 1.4 })), rc.line(210, 18, 230, 18, o(15, { strokeWidth: 1.6 })));
+
+    // the same four blocks twice: dashed grey wireframe (the idea) and coloured UI (the real thing)
+    const blocks: [number, number, number, number, string][] = [
+      [188, 28, 64, 16, CORAL], [188, 52, 64, 28, BLUE], [188, 88, 64, 22, GREEN], [188, 118, 64, 14, GOLD],
+    ];
+    blocks.forEach(([x, y, w, h, c], i) => {
+      q('.wire').append(rc.rectangle(x, y, w, h, { stroke: '#9a9486', strokeWidth: 1.5, roughness: 1.4, strokeLineDash: [4, 5], seed: 20 + i }));
+      q('.ui').append(rc.rectangle(x, y, w, h, { stroke: c, strokeWidth: 1.8, roughness: 1.2, fill: c, fillStyle: 'hachure', hachureGap: 4, fillWeight: 1.4, seed: 30 + i }));
+    });
+
+    // little "pop" ticks around the finished app
+    const tick = (x1: number, y1: number, x2: number, y2: number, seed: number) => rc.line(x1, y1, x2, y2, o(seed, { stroke: '#6b665a', strokeWidth: 2 }));
+    q('.sparks').append(
+      tick(270, 14, 278, 8, 40), tick(274, 24, 284, 24, 41), tick(270, 34, 278, 40, 42),
+      tick(168, 118, 160, 124, 43), tick(168, 128, 158, 130, 44),
+    );
+  });
+</script>

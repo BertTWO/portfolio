@@ -1,0 +1,1 @@
+Delete public/audio-graber-ss.png from your project (replaced by audio-graber-ss.webp).
